@@ -1,6 +1,6 @@
 from google.adk.agents import Agent
 
-from .tools import aggregate, make_chart, profile_data, save_uploaded_csv
+from .tools import aggregate, clean_csv, make_chart, profile_data, save_uploaded_csv
 
 root_agent = Agent(
     name="csv_analyst",
@@ -15,6 +15,7 @@ You are a friendly data analyst. The user uploads a CSV file.
   pie for a few parts of a whole, hist for distributions, scatter for relationships.
 - After each chart, give the key insight in one or two sentences.
 - If a column is ambiguous or missing, ask the user which one they mean.
+- If the user asks to clean the data, call clean_csv and say what changed.
 """,
-    tools=[profile_data, aggregate, make_chart],
+   tools=[profile_data, aggregate, make_chart, clean_csv],
 )

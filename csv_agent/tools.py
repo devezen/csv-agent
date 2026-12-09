@@ -130,3 +130,24 @@ async def make_chart(chart_type: str, x_column: str, tool_context: ToolContext,
         f.write(png)
     await tool_context.save_artifact(name, types.Part.from_bytes(data=png, mime_type="image/png"))
     return {"status": "success", "file": f"charts/{name}"}
+async def clean_csv(tool_context: ToolContext) -> dict:
+    """Cleans the uploaded CSV and saves a downloadable copy.
+    Removes empty rows, duplicate rows and extra spaces in text columns."""
+    try:
+        df = load_data(tool_context)
+        rows_before = len(df)
+        df = df.dropna(how="all")
+        for col in df.select_dtypes(include=["object", "string"]).columns:
+            df[col] = df[col].str.strip()
+        df = df.drop_duplicates()
+
+        name = "cleaned_" + os.path.basename(tool_context.state["csv_path"])
+        os.makedirs("cleaned", exist_ok=True)
+        data = df.to_csv(index=False).encode("utf-8")
+        with open(os.path.join("cleaned", name), "wb") as f:
+            f.write(data)
+        await tool_context.save_artifact(name, types.Part.from_bytes(data=data, mime_type="text/csv"))
+        return {"status": "success", "file": f"cleaned/{name}",
+                "rows_before": rows_before, "rows_after": len(df)}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
